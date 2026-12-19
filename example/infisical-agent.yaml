@@ -1,0 +1,31 @@
+# infisical-agent style config, read by the infisical-compose provider.
+# Relative paths resolve against the directory of this file.
+infisical:
+  address: http://localhost:8099        # dev/mock-infisical; use your real Infisical URL
+
+auth:
+  type: universal-auth
+  config:
+    client-id: ./credentials/client-id          # files, as with infisical agent
+    client-secret: ./credentials/client-secret
+
+templates:
+  # 1) Classic agent template -> file. Mount it via `secrets:` in compose.yaml.
+  - source-path: templates/app.env.tmpl
+    destination-path: .rendered/app.env
+    mode: "0644"            # readable for non-root container users; default 0600
+
+  # 2) Single secret -> file (e.g. for *_FILE conventions like POSTGRES_PASSWORD_FILE).
+  - template-content: |
+      {{- with getSecretByName "demo-project" "dev" "/" "DB_PASSWORD" }}{{ .Value }}{{ end -}}
+    destination-path: .rendered/db_password
+    mode: "0644"
+
+  # 3) Rendered KEY=VALUE lines become environment variables of every service
+  #    that depends_on the provider service. rawsetenv keeps the names as-is;
+  #    setenv would prefix them with the provider service name (SECRETS_API_KEY).
+  - template-content: |
+      {{- with getSecretByName "demo-project" "dev" "/" "API_KEY" }}
+      API_KEY={{ .Value }}
+      {{- end }}
+    compose-env: rawsetenv

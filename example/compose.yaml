@@ -1,0 +1,28 @@
+services:
+  # Provider service: runs `infisical-compose compose up --config=... secrets`
+  # on the host before its dependents start. infisical-compose must be in PATH.
+  secrets:
+    provider:
+      type: infisical-compose
+      options:
+        config: ./infisical-agent.yaml
+
+  app:
+    image: alpine:3
+    depends_on: [secrets]
+    secrets:
+      - app_env
+      - db_password
+    command:
+      - sh
+      - -c
+      - |
+        echo "API_KEY from env: $$API_KEY"
+        echo "--- /run/secrets/app_env"; cat /run/secrets/app_env
+        echo "--- /run/secrets/db_password"; cat /run/secrets/db_password; echo
+
+secrets:
+  app_env:
+    file: ./.rendered/app.env
+  db_password:
+    file: ./.rendered/db_password
